@@ -1,0 +1,27 @@
+name: Linux Docker 验证
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 部署并验证更新
+        run: |
+          set -eu
+          sh deploy.sh
+          docker exec django-homework python manage.py test config
+          first=$(docker inspect -f '{{.Id}}' django-homework)
+          sh deploy.sh
+          test "$first" != "$(docker inspect -f '{{.Id}}' django-homework)"
+          docker ps
+          curl -fsS http://127.0.0.1:8000/ -o /tmp/home.txt
+          printf 'Python 开发部署实训作业' | cmp - /tmp/home.txt
+          cat /tmp/home.txt
